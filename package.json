@@ -11,7 +11,8 @@
   "dependencies": {
     "@capacitor/android": "latest",
     "@capacitor/core": "latest",
-    "@capacitor/local-notifications": "latest"
+    "@capacitor/local-notifications": "latest",
+    "@capacitor/status-bar": "latest"
   },
   "devDependencies": {
     "@capacitor/cli": "latest",
