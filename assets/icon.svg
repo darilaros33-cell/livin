@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ded3ff"/><stop offset=".58" stop-color="#9a83ef"/><stop offset="1" stop-color="#6653c9"/></linearGradient></defs><rect width="512" height="512" rx="118" fill="#0b0c12"/><rect x="42" y="42" width="428" height="428" rx="108" fill="url(#g)"/><path d="M147 150h58v212h-58zM235 150h58v212h-58zM235 150h130v52H235zM235 310h130v52H235z" fill="#171323"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="livinGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9b8ff"/>
+      <stop offset="0.58" stop-color="#9a83ef"/>
+      <stop offset="1" stop-color="#705bd5"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="#090a10"/>
+  <rect x="42" y="42" width="428" height="428" rx="108" fill="url(#livinGradient)"/>
+  <path d="M201 130h20c7 0 12 5 12 12v178h100c7 0 12 5 12 12v32c0 7-5 12-12 12H201c-13 0-24-11-24-24V154c0-13 11-24 24-24z" fill="#19152b"/>
+</svg>
