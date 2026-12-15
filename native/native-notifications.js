@@ -39,7 +39,7 @@ function reminder(title, body, key, at) {
     title,
     body,
     schedule: { at, allowWhileIdle: true },
-    extra: { livinReminder: true, reminderKey: key },
+    extra: { livinReminder: true, reminderKey: key, type: key.split(":")[0], itemId: key.split(":")[1] },
     sound: "default",
   };
 }
@@ -97,12 +97,31 @@ async function enable() {
 }
 
 async function sync(data) {
-  if (!isNative || !data || data.notificationsEnabled !== true) return;
+  if (!isNative || !data) return;
+  await LocalNotifications.cancelAll();
+  if (data.notificationsEnabled !== true) return;
   const state = await permissionState();
   if (state !== "granted") return;
   const pending = collect(data);
-  await LocalNotifications.cancelAll();
   if (pending.length) await LocalNotifications.schedule({ notifications: pending });
+}
+
+async function scheduleFocusComplete(at) {
+  if (!isNative || await permissionState() !== "granted") return;
+  await LocalNotifications.cancel({ notifications: [{ id: stableId("livin-focus-complete") }] });
+  await LocalNotifications.schedule({ notifications: [{
+    id: stableId("livin-focus-complete"),
+    title: "Focus session complete",
+    body: "Your focus session is finished. Take a moment to reset.",
+    schedule: { at, allowWhileIdle: true },
+    extra: { livinReminder: true, type: "timer" },
+    sound: "default",
+  }] });
+}
+
+async function cancelFocusComplete() {
+  if (!isNative) return;
+  await LocalNotifications.cancel({ notifications: [{ id: stableId("livin-focus-complete") }] });
 }
 
 window.LIVINNativeNotifications = {
@@ -110,5 +129,7 @@ window.LIVINNativeNotifications = {
   enable,
   sync,
   permissionState,
+  scheduleFocusComplete,
+  cancelFocusComplete,
 };
-window.dispatchEvent(new Event("livin-native-notifications-ready"));
+LocalNotifications.addListener("localNotificationActionPerformed", action => {\n  window.dispatchEvent(new CustomEvent("livin-open-reminder", { detail: action.notification.extra || {} }));\n});\nwindow.dispatchEvent(new Event("livin-native-notifications-ready"));
