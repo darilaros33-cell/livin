@@ -134,4 +134,7 @@ window.LIVINNativeNotifications = {
   scheduleFocusComplete,
   cancelFocusComplete,
 };
-LocalNotifications.addListener("localNotificationActionPerformed", action => {\n  window.dispatchEvent(new CustomEvent("livin-open-reminder", { detail: action.notification.extra || {} }));\n});\nwindow.dispatchEvent(new Event("livin-native-notifications-ready"));
+LocalNotifications.addListener("localNotificationActionPerformed", action => {
+  window.dispatchEvent(new CustomEvent("livin-open-reminder", { detail: action.notification.extra || {} }));
+});
+window.dispatchEvent(new Event("livin-native-notifications-ready"));
