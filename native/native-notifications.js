@@ -98,7 +98,9 @@ async function enable() {
 
 async function sync(data) {
   if (!isNative || !data) return;
-  await LocalNotifications.cancelAll();
+  const existing = await LocalNotifications.getPending();
+  const reminderIds = (existing.notifications || []).filter(item => item.extra?.livinReminder).map(item => ({ id: item.id }));
+  if (reminderIds.length) await LocalNotifications.cancel({ notifications: reminderIds });
   if (data.notificationsEnabled !== true) return;
   const state = await permissionState();
   if (state !== "granted") return;
@@ -114,7 +116,7 @@ async function scheduleFocusComplete(at) {
     title: "Focus session complete",
     body: "Your focus session is finished. Take a moment to reset.",
     schedule: { at, allowWhileIdle: true },
-    extra: { livinReminder: true, type: "timer" },
+    extra: { livinFocusComplete: true, type: "timer" },
     sound: "default",
   }] });
 }
