@@ -1,0 +1,8 @@
+{
+  "appId": "com.darilaros.livin.dev",
+  "appName": "LIVIN Test",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
