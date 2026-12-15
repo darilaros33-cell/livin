@@ -1,8 +1,12 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { StatusBar } from "@capacitor/status-bar";
 
 const isNative = Capacitor.isNativePlatform();
-const DAY_MS = 24 * 60 * 60 * 1000;
+if (isNative) {
+  StatusBar.setOverlaysWebView({ overlay: false }).catch(err => console.warn("LIVIN status bar:", err));
+}
+
 
 function stableId(value) {
   let hash = 2166136261;
