@@ -1,0 +1,12 @@
+{
+  "name": "LIVIN — Make every day count",
+  "short_name": "LIVIN",
+  "description": "Your personal space for routines, habits, goals and everyday growth.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090a10",
+  "theme_color": "#090a10",
+  "icons": [{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
