@@ -1,4 +1,4 @@
-const CACHE = "livin-shell-v1";
+const CACHE = "livin-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.json", "./assets/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
