@@ -73,7 +73,7 @@ public class LivinAlarmPlugin extends Plugin {
   static long nextOccurrence(JSONObject a,long now){
     try{String[] p=a.optString("time","07:00").split(":");java.util.Calendar c=java.util.Calendar.getInstance();c.setTimeInMillis(now);c.set(java.util.Calendar.HOUR_OF_DAY,Integer.parseInt(p[0]));c.set(java.util.Calendar.MINUTE,Integer.parseInt(p[1]));c.set(java.util.Calendar.SECOND,0);c.set(java.util.Calendar.MILLISECOND,0);JSONArray days=a.optJSONArray("repeatDays");
       if(days==null||days.length()==0){if(c.getTimeInMillis()<=now)c.add(java.util.Calendar.DATE,1);return c.getTimeInMillis();}
-      for(int d=0;d<8;d++){int dow=(c.get(java.util.Calendar.DAY_OF_WEEK)+5)%7;boolean match=false;for(int j=0;j<days.length();j++)if(days.optInt(j,-1)==dow)match=true;if(match&&c.getTimeInMillis()>now)return c.getTimeInMillis();c.add(java.util.Calendar.DATE,1);}
+      for(int d=0;d<8;d++){int dow=c.get(java.util.Calendar.DAY_OF_WEEK)-1;boolean match=false;for(int j=0;j<days.length();j++)if(days.optInt(j,-1)==dow)match=true;if(match&&c.getTimeInMillis()>now)return c.getTimeInMillis();c.add(java.util.Calendar.DATE,1);}
     }catch(Exception ignored){}return 0;
   }
   static void scheduleOne(Context c,JSONObject a){
