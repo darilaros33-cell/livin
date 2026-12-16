@@ -55,48 +55,43 @@ jobs:
           LIVIN_TEST_KEYSTORE_PATH: ${{ runner.temp }}/livin-test.jks
         run: |
           python3 - <<'PY'
-          import json
           import os
           from pathlib import Path
 
           gradle_file = Path("android/app/build.gradle")
-          keystore = Path(os.environ["LIVIN_TEST_KEYSTORE_PATH"])
+          keystore = Path(os.environ["LIVIN_TEST_KEYSTORE_PATH"]).resolve()
           if not keystore.is_file() or keystore.stat().st_size == 0:
               raise SystemExit("Restored LIVIN Test keystore is missing or empty.")
 
           source = gradle_file.read_text()
-          marker = "    buildTypes {"
-          if source.count(marker) != 1:
-              raise SystemExit("Could not safely locate the Android buildTypes block.")
+          if "android {" not in source:
+              raise SystemExit("Could not find the Android Gradle configuration.")
+          if "livinTest" in source:
+              raise SystemExit("Unexpected pre-existing livinTest signing configuration.")
 
-          # Embed the runner's absolute path so Gradle does not depend on
-          # resolving a shell-only environment variable during configuration.
-          keystore_path = json.dumps(str(keystore))
-          signing = f"""    signingConfigs {{
+          # Configure signing in a separate android block. Explicit Groovy
+          # property assignments avoid relying on dynamic DSL method dispatch.
+          source += f"""
+
+          // Stable signing configuration for the LIVIN Test APK.
+          android {{
+              signingConfigs {{
                   livinTest {{
-                      storeFile file({keystore_path})
-                      storePassword System.getenv("LIVIN_TEST_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("LIVIN_TEST_KEY_ALIAS")
-                      keyPassword System.getenv("LIVIN_TEST_KEY_PASSWORD")
+                      storeFile = new File("{keystore}")
+                      storePassword = System.getenv("LIVIN_TEST_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("LIVIN_TEST_KEY_ALIAS")
+                      keyPassword = System.getenv("LIVIN_TEST_KEY_PASSWORD")
                   }}
               }}
-
+              buildTypes {{
+                  debug {{
+                      signingConfig = signingConfigs.getByName("livinTest")
+                  }}
+              }}
+          }}
           """
-          source = source.replace(
-              marker,
-              signing + marker + """
-                  debug {
-                      signingConfig signingConfigs.livinTest
-                  }
-          """,
-              1,
-          )
           gradle_file.write_text(source)
-
-          updated = gradle_file.read_text()
-          if "storeFile file(" not in updated or "signingConfig signingConfigs.livinTest" not in updated:
-              raise SystemExit("LIVIN Test signing configuration was not written correctly.")
-          print(f"LIVIN Test keystore path configured: {keystore}")
+          print(f"Configured LIVIN Test signing with keystore at {keystore}")
           PY
 
       - name: Build debug APK
