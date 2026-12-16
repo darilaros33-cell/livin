@@ -25,11 +25,11 @@ await build({
 
 const htmlPath = path.join(webDir, "index.html");
 let html = fs.readFileSync(htmlPath, "utf8");
-const marker = '<script src="./native-notifications.js"></script>';
+const marker = '<script src="./native-notifications.js"></script>';\nconst alarmMarker = '<script src="./native-alarms.js"></script>';
 if (!html.includes(marker)) {
   html = html.replace("</head>", `  ${marker}\n</head>`);
 }
-fs.writeFileSync(htmlPath, html);
+if (!html.includes(alarmMarker)) html = html.replace("</head>", `  ${alarmMarker}\\n</head>`);\nfs.writeFileSync(htmlPath, html);
 
 const androidJavaRoot = path.join(root, "android", "app", "src", "main", "java");
 function findMainActivity(dir) {
