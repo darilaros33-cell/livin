@@ -48,11 +48,11 @@ public class LivinAlarmPlugin extends Plugin {
     JSObject o=new JSObject();o.put("cancelled",false);o.put("uri",uri.toString());o.put("name",uri.getLastPathSegment());call.resolve(o);
   }
   @PluginMethod public void getAlarms(PluginCall call){
-    try{JSObject o=new JSObject();o.put("alarms",new JSArray(readAlarms().toString()));call.resolve(o);}catch(Exception e){call.reject("Could not read saved alarms",e);}
+    try{JSArray alarms=new JSArray();JSONArray stored=readAlarms();for(int i=0;i<stored.length();i++)alarms.put(new JSObject(stored.getJSONObject(i).toString()));JSObject o=new JSObject();o.put("alarms",alarms);call.resolve(o);}catch(Exception e){call.reject("Could not read saved alarms",e);}
   }
   @PluginMethod public void saveAlarm(PluginCall call){
     JSObject alarm=call.getObject("alarm");if(alarm==null){call.reject("Alarm data is missing");return;}
-    try{JSONArray all=readAlarms(),next=new JSONArray();String id=alarm.getString("id");for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(!id.equals(a.optString("id")))next.put(a);}next.put(new JSONObject(alarm.toString()));writeAlarms(next);scheduleOne(getContext(),new JSONObject(alarm.toString()));JSObject o=new JSObject();o.put("saved",true);call.resolve(o);}
+    try{JSONArray all=readAlarms(),next=new JSONArray();String id=alarm.getString("id");for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(!id.equals(a.optString("id")))next.put(a);}next.put(new JSONObject(alarm.toString()));writeAlarms(getContext(),next);scheduleOne(getContext(),new JSONObject(alarm.toString()));JSObject o=new JSObject();o.put("saved",true);call.resolve(o);}
     catch(Exception e){call.reject("Could not save alarm",e);}
   }
   @PluginMethod public void syncAlarms(PluginCall call){
