@@ -56,11 +56,11 @@ public class LivinAlarmPlugin extends Plugin {
     catch(Exception e){call.reject("Could not save alarm",e);}
   }
   @PluginMethod public void syncAlarms(PluginCall call){
-    try{JSONArray incoming=new JSONArray(call.getArray("alarms").toString());cancelAll(getContext());writeAlarms(incoming);for(int i=0;i<incoming.length();i++)scheduleOne(getContext(),incoming.getJSONObject(i));JSObject o=new JSObject();o.put("synced",true);call.resolve(o);}
+    try{JSONArray incoming=new JSONArray(call.getArray("alarms").toString());cancelAll(getContext());writeAlarms(getContext(),incoming);for(int i=0;i<incoming.length();i++)scheduleOne(getContext(),incoming.getJSONObject(i));JSObject o=new JSObject();o.put("synced",true);call.resolve(o);}
     catch(Exception e){call.reject("Could not sync alarms",e);}
   }
   @PluginMethod public void deleteAlarm(PluginCall call){
-    String id=call.getString("id");try{JSONArray all=readAlarms(),next=new JSONArray();for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(!id.equals(a.optString("id")))next.put(a);}writeAlarms(next);cancel(getContext(),id);JSObject o=new JSObject();o.put("deleted",true);call.resolve(o);}
+    String id=call.getString("id");try{JSONArray all=readAlarms(),next=new JSONArray();for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(!id.equals(a.optString("id")))next.put(a);}writeAlarms(getContext(),next);cancel(getContext(),id);JSObject o=new JSObject();o.put("deleted",true);call.resolve(o);}
     catch(Exception e){call.reject("Could not delete alarm",e);}
   }
   @PluginMethod public void openAppSettings(PluginCall call){
