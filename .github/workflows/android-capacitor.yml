@@ -94,6 +94,13 @@ jobs:
           print(f"Configured LIVIN Test signing with keystore at {keystore}")
           PY
 
+      - name: Inspect generated Android signing configuration
+        run: |
+          echo "---- android/app/build.gradle signing sections ----"
+          grep -n -A24 -B6 -E 'signingConfigs|buildTypes|storeFile|signingConfig' android/app/build.gradle || true
+          echo "---- Android Gradle file header ----"
+          sed -n '1,100p' android/app/build.gradle
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
