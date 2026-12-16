@@ -96,6 +96,7 @@ for (const valuesDir of valuesDirs) for (const file of fs.readdirSync(valuesDir)
   const stylePath = path.join(valuesDir, file);
   let styles = fs.readFileSync(stylePath, "utf8");
   styles = styles.replace(/<item name="android:windowBackground">[\s\S]*?<\/item>/g, '<item name="android:windowBackground">@color/livin_splash_background</item>');
+  styles = styles.replace(/<item name="android:background">[\s\S]*?<\/item>/g, '<item name="android:background">@color/livin_splash_background</item>');
   styles = styles.replace(/<item name="android:statusBarColor">[\s\S]*?<\/item>/g, '<item name="android:statusBarColor">@color/livin_splash_background</item>');
   styles = styles.replace(/<item name="android:navigationBarColor">[\s\S]*?<\/item>/g, '<item name="android:navigationBarColor">@color/livin_splash_background</item>');
   styles = styles.replace(/<item name="windowSplashScreenBackground">[\s\S]*?<\/item>/g, '<item name="windowSplashScreenBackground">@color/livin_splash_background</item>');
