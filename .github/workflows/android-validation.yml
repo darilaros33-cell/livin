@@ -1,0 +1,64 @@
+name: Validate LIVIN Android changes
+
+on:
+  push:
+    branches:
+      - feature/livin-android-polish-alarms
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out LIVIN
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm install
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Add Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+          files = [Path("android/settings.gradle"), Path("android/settings.gradle.kts"), Path("android/build.gradle"), Path("android/build.gradle.kts"), Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
+          changed = []
+          for file in files:
+              if not file.exists():
+                  continue
+              source = file.read_text()
+              if mirror not in source and "mavenCentral()" in source:
+                  file.write_text(source.replace("mavenCentral()", mirror + "\n            mavenCentral()"))
+                  changed.append(str(file))
+          if not changed:
+              raise SystemExit("Could not add the Maven Central mirror.")
+          print("Configured repositories: " + ", ".join(changed))
+          PY
+      - name: Prepare native assets and plugins
+        run: npm run build:android
+      - name: Build Android debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIVIN-Android-Validation
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
