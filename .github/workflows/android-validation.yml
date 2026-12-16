@@ -35,9 +35,10 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
-          if (!scripts.length) throw new Error('LIVIN inline app script was not found');
-          fs.writeFileSync('/tmp/livin-inline.js', scripts[scripts.length - 1][1]);
+          const start = html.lastIndexOf('<script>');
+          const end = html.indexOf('</script>', start);
+          if (start < 0 || end < 0) throw new Error('LIVIN inline app script was not found');
+          fs.writeFileSync('/tmp/livin-inline.js', html.slice(start + 8, end));
           NODE
           node --check /tmp/livin-inline.js
       - name: Install dependencies
