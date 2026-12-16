@@ -1,0 +1,146 @@
+name: Build LIVIN Production Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Android versionCode — must be higher than the currently published/installed production version"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out production LIVIN
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Add Maven Central mirror for rate-limit resilience
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+          files = [Path("android/settings.gradle"), Path("android/settings.gradle.kts"), Path("android/build.gradle"), Path("android/build.gradle.kts"), Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
+          updated = []
+          for file in files:
+              if not file.exists():
+                  continue
+              source = file.read_text()
+              if mirror in source:
+                  continue
+              if "mavenCentral()" in source:
+                  source = source.replace("mavenCentral()", mirror + "\\n            mavenCentral()")
+                  file.write_text(source)
+                  updated.append(str(file))
+          if not updated:
+              raise SystemExit("Could not locate a Maven Central repository declaration.")
+          print("Added Maven Central mirror to: " + ", ".join(updated))
+          PY
+
+      - name: Prepare production web assets and sync plugins
+        run: npm run build:android
+
+      - name: Restore original LIVIN production signing key
+        env:
+          LIVIN_PROD_KEYSTORE_BASE64: ${{ secrets.LIVIN_PROD_KEYSTORE_BASE64 }}
+          LIVIN_PROD_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_PROD_KEYSTORE_PASSWORD }}
+          LIVIN_PROD_KEY_ALIAS: ${{ secrets.LIVIN_PROD_KEY_ALIAS }}
+        run: |
+          test -n "$LIVIN_PROD_KEYSTORE_BASE64"
+          echo "$LIVIN_PROD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/livin-production.jks"
+          test -s "$RUNNER_TEMP/livin-production.jks"
+          chmod 600 "$RUNNER_TEMP/livin-production.jks"
+          keytool -list -keystore "$RUNNER_TEMP/livin-production.jks" -storepass "$LIVIN_PROD_KEYSTORE_PASSWORD" -alias "$LIVIN_PROD_KEY_ALIAS" >/dev/null
+
+      - name: Configure production package, version and signing
+        env:
+          LIVIN_VERSION_CODE: ${{ inputs.version_code }}
+          LIVIN_PROD_KEYSTORE_PATH: ${{ runner.temp }}/livin-production.jks
+          LIVIN_PROD_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_PROD_KEYSTORE_PASSWORD }}
+          LIVIN_PROD_KEY_ALIAS: ${{ secrets.LIVIN_PROD_KEY_ALIAS }}
+          LIVIN_PROD_KEY_PASSWORD: ${{ secrets.LIVIN_PROD_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          version = os.environ["LIVIN_VERSION_CODE"]
+          if not version.isdigit() or int(version) < 1:
+              raise SystemExit("version_code must be a positive integer.")
+          if "applicationId" not in source or "com.darilaros.livin" not in source:
+              raise SystemExit("Generated Android applicationId is not the expected production ID.")
+          source, count = re.subn(r"versionCode\\s*(?:=\\s*)?1\\b", f"versionCode {version}", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set the generated Android versionCode.")
+          if "livinProduction" in source:
+              raise SystemExit("Unexpected existing production signing block.")
+          source += """
+          
+          // LIVIN production release signing — original PWABuilder production key.
+          android {
+              signingConfigs {
+                  livinProduction {
+                      storeFile = file(System.getenv("LIVIN_PROD_KEYSTORE_PATH"))
+                      storePassword = System.getenv("LIVIN_PROD_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("LIVIN_PROD_KEY_ALIAS")
+                      keyPassword = System.getenv("LIVIN_PROD_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig = signingConfigs.getByName("livinProduction")
+                      minifyEnabled false
+                  }
+              }
+          }
+          """
+          gradle.write_text(source)
+          print("Configured production package com.darilaros.livin, versionCode " + version)
+          PY
+
+      - name: Build signed release APK and Play Store AAB
+        working-directory: android
+        run: ./gradlew assembleRelease bundleRelease
+
+      - name: Verify release signatures
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          jarsigner -verify "$AAB"
+
+      - name: Upload production Android builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIVIN-Production-Android
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
