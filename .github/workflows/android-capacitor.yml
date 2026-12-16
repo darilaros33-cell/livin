@@ -39,14 +39,13 @@ jobs:
       - name: Restore stable LIVIN Test signing key
         env:
           LIVIN_TEST_KEYSTORE_BASE64: ${{ secrets.LIVIN_TEST_KEYSTORE_BASE64 }}
+          LIVIN_TEST_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_TEST_KEYSTORE_PASSWORD }}
+          LIVIN_TEST_KEY_ALIAS: ${{ secrets.LIVIN_TEST_KEY_ALIAS }}
         run: |
           echo "$LIVIN_TEST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/livin-test.jks"
           test -s "$RUNNER_TEMP/livin-test.jks"
           chmod 600 "$RUNNER_TEMP/livin-test.jks"
           keytool -list -keystore "$RUNNER_TEMP/livin-test.jks" -storepass "$LIVIN_TEST_KEYSTORE_PASSWORD" -alias "$LIVIN_TEST_KEY_ALIAS" >/dev/null
-        env:
-          LIVIN_TEST_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_TEST_KEYSTORE_PASSWORD }}
-          LIVIN_TEST_KEY_ALIAS: ${{ secrets.LIVIN_TEST_KEY_ALIAS }}
 
       - name: Configure stable test signing
         env:
