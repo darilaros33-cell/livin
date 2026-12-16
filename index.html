@@ -261,6 +261,13 @@ function updateNotificationStatus(){
 }
 $('#managepermissions').onclick=()=>window.LIVINNativeAlarms?.openSettings();
 updateNotificationStatus();
+if(window.LIVINNativeAlarms?.isNative){
+ window.LIVINNativeAlarms.getStored().then(result=>{
+  const stored=result?.alarms||[];
+  if(stored.length){if(data.alarms.length){const map=new Map(stored.map(a=>[a.id,a]));data.alarms=data.alarms.map(a=>map.has(a.id)?{...a,enabled:map.get(a.id).enabled}:a)}else data.alarms=stored;localStorage.setItem(KEY,JSON.stringify(data));renderAlarms()}
+  else if(data.alarms.length)window.LIVINNativeAlarms.sync(data.alarms).catch(err=>console.warn('LIVIN alarm restore:',err));
+ }).catch(err=>console.warn('LIVIN alarm restore:',err));
+}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
 document.documentElement.dataset.theme=data.theme||'night';$('#theme').textContent=data.theme==='light'?'☾':'☼';$('#username').value=data.name||'';render();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
