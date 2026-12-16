@@ -10,7 +10,7 @@ public class AlarmPlaybackService extends Service {
   PendingIntent pi=PendingIntent.getBroadcast(this,alarmId.hashCode()^0x4c4956,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   Notification n=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(label==null?"LIVIN alarm":label).setContentText("Alarm is ringing").setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM).setOngoing(true).addAction(android.R.drawable.ic_media_pause,"Stop",pi).build();
   startForeground(4401,n);
-  try{Uri sound=uri==null||uri.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(uri);player=MediaPlayer.create(this,sound);if(player!=null){player.setAudioStreamType(AudioManager.STREAM_ALARM);player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setLooping(true);player.start();}}
+  try{Uri sound=uri==null||uri.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(uri);if(sound!=null){player=new MediaPlayer();player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setDataSource(this,sound);player.setLooping(true);player.prepare();player.start();}}
   catch(Exception e){android.util.Log.e("LIVIN","Alarm sound failed",e);}
   handler.removeCallbacksAndMessages(null);handler.postDelayed(()->stopSelf(),60_000L);return START_NOT_STICKY;
  }
