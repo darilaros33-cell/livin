@@ -81,7 +81,7 @@ public class LivinAlarmPlugin extends Plugin {
       Intent i=new Intent(c,AlarmReceiver.class).setAction(AlarmReceiver.RING).putExtra("alarmId",a.optString("id"));
       android.app.PendingIntent pi=android.app.PendingIntent.getBroadcast(c,a.optString("id").hashCode(),i,android.app.PendingIntent.FLAG_UPDATE_CURRENT|android.app.PendingIntent.FLAG_IMMUTABLE);
       AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(Build.VERSION.SDK_INT>=23)am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);else am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
-    }catch(Exception e){android.util.Log.e("LIVIN","Alarm schedule failed",e);}
+    }catch(SecurityException e){throw e;}catch(Exception e){android.util.Log.e("LIVIN","Alarm schedule failed",e);}
   }
   static void cancel(Context c,String id){
     for(String action:new String[]{AlarmReceiver.RING,AlarmReceiver.RING_CYCLE}){Intent i=new Intent(c,AlarmReceiver.class).setAction(action).putExtra("alarmId",id);int requestCode=AlarmReceiver.RING_CYCLE.equals(action)?(id.hashCode()^0xA11A):id.hashCode();android.app.PendingIntent pi=android.app.PendingIntent.getBroadcast(c,requestCode,i,android.app.PendingIntent.FLAG_NO_CREATE|android.app.PendingIntent.FLAG_IMMUTABLE);if(pi!=null){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);pi.cancel();}}
