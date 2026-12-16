@@ -77,7 +77,7 @@ jobs:
           android {{
               signingConfigs {{
                   livinTest {{
-                      storeFile = new File("{keystore}")
+                      storeFile = file(System.getenv("LIVIN_TEST_KEYSTORE_PATH"))
                       storePassword = System.getenv("LIVIN_TEST_KEYSTORE_PASSWORD")
                       keyAlias = System.getenv("LIVIN_TEST_KEY_ALIAS")
                       keyPassword = System.getenv("LIVIN_TEST_KEY_PASSWORD")
@@ -103,6 +103,11 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
+        env:
+          LIVIN_TEST_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_TEST_KEYSTORE_PASSWORD }}
+          LIVIN_TEST_KEY_ALIAS: ${{ secrets.LIVIN_TEST_KEY_ALIAS }}
+          LIVIN_TEST_KEY_PASSWORD: ${{ secrets.LIVIN_TEST_KEY_PASSWORD }}
+          LIVIN_TEST_KEYSTORE_PATH: ${{ runner.temp }}/livin-test.jks
         run: ./gradlew assembleDebug
 
       - name: Verify APK signature
