@@ -100,10 +100,10 @@ const permissions = [
 ];
 for (const permission of permissions) {
   const tag = '<uses-permission android:name="' + permission + '" />';
-  if (!manifest.includes(permission)) manifest = manifest.replace("<application", tag + "\\n    <application");
+  if (!manifest.includes(permission)) manifest = manifest.replace("<application", tag + "\n    <application");
 }
 if (!manifest.includes("AlarmReceiver")) {
-  manifest = manifest.replace("<application", '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"');
+  manifest = manifest.replace(/<application([^>]*)>/, (match, attrs) => { attrs = attrs.replace(/\s+android:icon="[^"]*"/, "").replace(/\s+android:roundIcon="[^"]*"/, ""); return '<application' + attrs + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">'; });
   manifest = manifest.replace("</application>", `
         <receiver android:name=".AlarmReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true">
