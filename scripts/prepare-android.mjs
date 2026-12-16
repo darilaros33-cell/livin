@@ -30,4 +30,55 @@ if (!html.includes(marker)) {
   html = html.replace("</head>", `  ${marker}\n</head>`);
 }
 fs.writeFileSync(htmlPath, html);
+
+const androidJavaRoot = path.join(root, "android", "app", "src", "main", "java");
+function findMainActivity(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = findMainActivity(full);
+      if (found) return found;
+    } else if (entry.name === "MainActivity.java") {
+      return full;
+    }
+  }
+  return null;
+}
+const mainActivityPath = findMainActivity(androidJavaRoot);
+if (!mainActivityPath) {
+  throw new Error("Could not locate Capacitor MainActivity.java for the Android inset fix.");
+}
+let mainActivity = fs.readFileSync(mainActivityPath, "utf8");
+if (!mainActivity.includes("LIVIN_WINDOW_INSETS_FIX")) {
+  mainActivity = mainActivity.replace(
+    /^(package [^;]+;\s*)/m,
+    "$1\nimport android.os.Bundle;\nimport android.view.View;\n"
+  );
+  mainActivity = mainActivity.replace(
+    /}\s*$/,
+    `
+    // LIVIN_WINDOW_INSETS_FIX: keep the app header below Android's status bar.
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+      super.onCreate(savedInstanceState);
+      final View content = findViewById(android.R.id.content);
+      getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+        int topInset = insets.getSystemWindowInsetTop();
+        content.setPadding(
+          content.getPaddingLeft(),
+          topInset,
+          content.getPaddingRight(),
+          content.getPaddingBottom()
+        );
+        return insets;
+      });
+      getWindow().getDecorView().requestApplyInsets();
+    }
+}
+`
+  );
+  fs.writeFileSync(mainActivityPath, mainActivity);
+  console.log("Applied native Android status-bar inset handling to LIVIN.");
+}
+
 console.log("Prepared bundled LIVIN web assets for Capacitor.");
