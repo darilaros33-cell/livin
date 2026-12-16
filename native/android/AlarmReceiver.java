@@ -10,6 +10,7 @@ public class AlarmReceiver extends BroadcastReceiver {
    for(int i=0;i<all.length();i++){JSONObject a=all.getJSONObject(i);if(id.equals(a.optString("id"))&&(a.optBoolean("enabled",true)||(cycle&&a.optLong("activeCycleEndAt",0)>now))){alarm=a;break;}}
    if(alarm==null)return;
    long end=in.getLongExtra("alarmEndAt",0);if(end==0){end=now+60L*60L*1000L;alarm.put("activeCycleEndAt",end);saveAlarm(c,all,alarm);}
+   if(cycle&&now>=end){clearActiveCycle(c,id);cancelCycle(c,id);return;}
    Intent service=new Intent(c,AlarmPlaybackService.class).putExtra("alarmId",id).putExtra("soundUri",alarm.optString("soundUri","")).putExtra("label",alarm.optString("label","Alarm"));
    if(Build.VERSION.SDK_INT>=26)c.startForegroundService(service);else c.startService(service);
    long next=now+6L*60L*1000L;if(next<end)scheduleRing(c,id,next,end);
