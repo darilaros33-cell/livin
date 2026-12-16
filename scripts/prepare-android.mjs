@@ -90,13 +90,14 @@ const foreground = '<vector xmlns:android="http://schemas.android.com/apk/res/an
 fs.writeFileSync(path.join(res, "drawable", "livin_launcher_foreground.xml"), foreground);
 fs.writeFileSync(path.join(res, "mipmap-anydpi-v26", "ic_launcher.xml"), '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/livin_icon_background"/><foreground android:drawable="@drawable/livin_launcher_foreground"/></adaptive-icon>');
 fs.writeFileSync(path.join(res, "mipmap-anydpi", "ic_launcher.xml"), foreground);
-const valuesDir = path.join(res, "values");
-for (const file of fs.readdirSync(valuesDir).filter(name => /^styles.*\.xml$/.test(name))) {
+const valuesDirs = fs.readdirSync(res).filter(name => /^values/.test(name)).map(name => path.join(res, name));
+for (const valuesDir of valuesDirs) for (const file of fs.readdirSync(valuesDir).filter(name => /^styles.*\.xml$/.test(name))) {
   const stylePath = path.join(valuesDir, file);
   let styles = fs.readFileSync(stylePath, "utf8");
   styles = styles.replace(/<item name="android:windowBackground">[\s\S]*?<\/item>/g, '<item name="android:windowBackground">@color/livin_splash_background</item>');
   styles = styles.replace(/<item name="android:statusBarColor">[\s\S]*?<\/item>/g, '<item name="android:statusBarColor">@color/livin_splash_background</item>');
   styles = styles.replace(/<item name="android:navigationBarColor">[\s\S]*?<\/item>/g, '<item name="android:navigationBarColor">@color/livin_splash_background</item>');
+  styles = styles.replace(/<item name="windowSplashScreenBackground">[\s\S]*?<\/item>/g, '<item name="windowSplashScreenBackground">@color/livin_splash_background</item>');
   fs.writeFileSync(stylePath, styles);
 }
 const rawDir = path.join(res, "raw");
