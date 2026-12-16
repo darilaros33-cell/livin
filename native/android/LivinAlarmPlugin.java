@@ -84,7 +84,7 @@ public class LivinAlarmPlugin extends Plugin {
     }catch(Exception e){android.util.Log.e("LIVIN","Alarm schedule failed",e);}
   }
   static void cancel(Context c,String id){
-    for(String action:new String[]{AlarmReceiver.RING}){Intent i=new Intent(c,AlarmReceiver.class).setAction(action).putExtra("alarmId",id);android.app.PendingIntent pi=android.app.PendingIntent.getBroadcast(c,id.hashCode(),i,android.app.PendingIntent.FLAG_NO_CREATE|android.app.PendingIntent.FLAG_IMMUTABLE);if(pi!=null){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);pi.cancel();}}
+    for(String action:new String[]{AlarmReceiver.RING,AlarmReceiver.RING_CYCLE}){Intent i=new Intent(c,AlarmReceiver.class).setAction(action).putExtra("alarmId",id);android.app.PendingIntent pi=android.app.PendingIntent.getBroadcast(c,id.hashCode(),i,android.app.PendingIntent.FLAG_NO_CREATE|android.app.PendingIntent.FLAG_IMMUTABLE);if(pi!=null){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);pi.cancel();}}
   }
   static void cancelAll(Context c){JSONArray all=readAlarms(c);for(int i=0;i<all.length();i++)cancel(c,all.optJSONObject(i).optString("id"));}
 }
