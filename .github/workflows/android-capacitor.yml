@@ -33,6 +33,36 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add Maven Central mirror for rate-limit resilience
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+          files = [
+              Path("android/settings.gradle"),
+              Path("android/settings.gradle.kts"),
+              Path("android/build.gradle"),
+              Path("android/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+              Path("android/app/build.gradle.kts"),
+          ]
+          updated = []
+          for file in files:
+              if not file.exists():
+                  continue
+              source = file.read_text()
+              if mirror in source:
+                  continue
+              if "mavenCentral()" in source:
+                  source = source.replace("mavenCentral()", mirror + "\\n            mavenCentral()")
+                  file.write_text(source)
+                  updated.append(str(file))
+          if not updated:
+              raise SystemExit("Could not locate a Maven Central repository declaration to add the mirror.")
+          print("Added Google-hosted Maven Central mirror to: " + ", ".join(updated))
+          PY
+
       - name: Prepare web assets and sync plugins
         run: npm run build:android
 
