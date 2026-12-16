@@ -43,29 +43,44 @@ jobs:
           echo "$LIVIN_TEST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/livin-test.jks"
           test -s "$RUNNER_TEMP/livin-test.jks"
           chmod 600 "$RUNNER_TEMP/livin-test.jks"
+          keytool -list -keystore "$RUNNER_TEMP/livin-test.jks" -storepass "$LIVIN_TEST_KEYSTORE_PASSWORD" -alias "$LIVIN_TEST_KEY_ALIAS" >/dev/null
+        env:
+          LIVIN_TEST_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_TEST_KEYSTORE_PASSWORD }}
+          LIVIN_TEST_KEY_ALIAS: ${{ secrets.LIVIN_TEST_KEY_ALIAS }}
 
       - name: Configure stable test signing
         env:
           LIVIN_TEST_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_TEST_KEYSTORE_PASSWORD }}
           LIVIN_TEST_KEY_ALIAS: ${{ secrets.LIVIN_TEST_KEY_ALIAS }}
           LIVIN_TEST_KEY_PASSWORD: ${{ secrets.LIVIN_TEST_KEY_PASSWORD }}
+          LIVIN_TEST_KEYSTORE_PATH: ${{ runner.temp }}/livin-test.jks
         run: |
           python3 - <<'PY'
+          import json
+          import os
           from pathlib import Path
 
           gradle_file = Path("android/app/build.gradle")
+          keystore = Path(os.environ["LIVIN_TEST_KEYSTORE_PATH"])
+          if not keystore.is_file() or keystore.stat().st_size == 0:
+              raise SystemExit("Restored LIVIN Test keystore is missing or empty.")
+
           source = gradle_file.read_text()
           marker = "    buildTypes {"
           if source.count(marker) != 1:
               raise SystemExit("Could not safely locate the Android buildTypes block.")
-          signing = """    signingConfigs {
-                  livinTest {
-                      storeFile file(System.getenv("RUNNER_TEMP") + "/livin-test.jks")
+
+          # Embed the runner's absolute path so Gradle does not depend on
+          # resolving a shell-only environment variable during configuration.
+          keystore_path = json.dumps(str(keystore))
+          signing = f"""    signingConfigs {{
+                  livinTest {{
+                      storeFile file({keystore_path})
                       storePassword System.getenv("LIVIN_TEST_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("LIVIN_TEST_KEY_ALIAS")
                       keyPassword System.getenv("LIVIN_TEST_KEY_PASSWORD")
-                  }
-              }
+                  }}
+              }}
 
           """
           source = source.replace(
@@ -78,11 +93,23 @@ jobs:
               1,
           )
           gradle_file.write_text(source)
+
+          updated = gradle_file.read_text()
+          if "storeFile file(" not in updated or "signingConfig signingConfigs.livinTest" not in updated:
+              raise SystemExit("LIVIN Test signing configuration was not written correctly.")
+          print(f"LIVIN Test keystore path configured: {keystore}")
           PY
 
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
+
+      - name: Verify APK signature
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          apksigner verify --verbose --print-certs "$APK"
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
