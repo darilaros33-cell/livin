@@ -17,7 +17,8 @@ const api = {
   async pickAudio() { return native ? NativeAlarm.pickAudio() : { cancelled:true }; },
   async save(alarm) { if (native) return NativeAlarm.saveAlarm({ alarm }); return { saved:false }; },
   async remove(id) { if (native) return NativeAlarm.deleteAlarm({ id }); return { deleted:false }; },
-  async sync(alarms) { if (native) return NativeAlarm.syncAlarms({ alarms }); },\n  async getStored() { return native ? NativeAlarm.getAlarms() : { alarms:[] }; },
+  async sync(alarms) { if (native) return NativeAlarm.syncAlarms({ alarms }); },
+  async getStored() { return native ? NativeAlarm.getAlarms() : { alarms:[] }; },
   async openSettings() { if (native) return NativeAlarm.openAppSettings(); }
 };
 window.LIVINNativeAlarms = api;
