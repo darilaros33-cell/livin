@@ -54,13 +54,13 @@ if (!mainActivity.includes("LIVIN_WINDOW_INSETS_FIX")) {
     /^(package [^;]+;\s*)/m,
     "$1\nimport android.os.Bundle;\nimport android.view.View;\n"
   );
-  const mainActivityClass = /public class MainActivity extends BridgeActivity\s*\{\s*\}/;
-  if (!mainActivityClass.test(mainActivity)) {
+  const classStart = mainActivity.indexOf("public class MainActivity extends BridgeActivity");
+  const classOpen = classStart >= 0 ? mainActivity.indexOf("{", classStart) : -1;
+  const classClose = mainActivity.lastIndexOf("}");
+  if (classOpen < 0 || classClose <= classOpen) {
     throw new Error("Unexpected Capacitor MainActivity structure; refusing to apply the status-bar inset fix.");
   }
-  mainActivity = mainActivity.replace(
-    mainActivityClass,
-    `public class MainActivity extends BridgeActivity {
+  const insetHandler = `
     // LIVIN_WINDOW_INSETS_FIX: keep the app header below Android's status bar.
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -78,8 +78,8 @@ if (!mainActivity.includes("LIVIN_WINDOW_INSETS_FIX")) {
       });
       getWindow().getDecorView().requestApplyInsets();
     }
-  }`
-  );
+  `;
+  mainActivity = mainActivity.slice(0, classClose) + insetHandler + mainActivity.slice(classClose);
   fs.writeFileSync(mainActivityPath, mainActivity);
   console.log("Applied native Android status-bar inset handling to LIVIN.");
 }
