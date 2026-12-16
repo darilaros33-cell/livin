@@ -78,7 +78,7 @@ async function sync(data) {
   const existing = await LocalNotifications.getPending();
   const ids = (existing.notifications || []).filter(item => item.extra?.livinReminder).map(item => ({ id: item.id }));
   if (ids.length) await LocalNotifications.cancel({ notifications: ids });
-  if (data.notificationsEnabled !== true || await permissionState() !== "granted") return;
+  if (await permissionState() !== "granted") return;
   const pending = collect(data); if (pending.length) await LocalNotifications.schedule({ notifications: pending });
 }
 async function scheduleFocusComplete(at) {
