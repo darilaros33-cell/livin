@@ -57,7 +57,7 @@ fs.writeFileSync(mainActivityPath, mainActivity);
 
 const manifestPath = path.join(root, "android", "app", "src", "main", "AndroidManifest.xml");
 let manifest = fs.readFileSync(manifestPath, "utf8");
-const permissions = ["android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"];
+const permissions = ["android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.WAKE_LOCK"];
 for (const permission of permissions) {
   if (!manifest.includes(permission)) manifest = manifest.replace("<application", '<uses-permission android:name="' + permission + '" />\n    <application');
 }
@@ -99,4 +99,25 @@ for (const file of fs.readdirSync(valuesDir).filter(name => /^styles.*\.xml$/.te
   styles = styles.replace(/<item name="android:navigationBarColor">[\s\S]*?<\/item>/g, '<item name="android:navigationBarColor">@color/livin_splash_background</item>');
   fs.writeFileSync(stylePath, styles);
 }
+const rawDir = path.join(res, "raw");
+fs.mkdirSync(rawDir, { recursive: true });
+const patterns = [
+  [523,659,784,659],[880,660,880,660],[440,554,659,880],[784,988,1175,988],[330,440,523,659],
+  [660,880,660,1046],[523,587,659,784],[392,523,659,784],[698,880,1046,880],[440,659,880,1175]
+];
+const sampleRate = 22050, seconds = 4, samples = sampleRate * seconds;
+for (let i=0;i<patterns.length;i++) {
+  const data = Buffer.alloc(samples * 2);
+  for (let n=0;n<samples;n++) {
+    const t=n/sampleRate, beat=Math.floor(t*2)%patterns[i].length, freq=patterns[i][beat];
+    const fade=Math.min(1,n/(sampleRate*0.04),(samples-n)/(sampleRate*0.08));
+    const envelope=0.22*fade*(0.78+0.22*Math.sin(2*Math.PI*3*t));
+    const value=Math.max(-1,Math.min(1,envelope*(Math.sin(2*Math.PI*freq*t)+0.24*Math.sin(2*Math.PI*freq*2*t))));
+    data.writeInt16LE(Math.round(value*32767),n*2);
+  }
+  const header=Buffer.alloc(44);
+  header.write("RIFF",0);header.writeUInt32LE(36+data.length,4);header.write("WAVE",8);header.write("fmt ",12);header.writeUInt32LE(16,16);header.writeUInt16LE(1,20);header.writeUInt16LE(1,22);header.writeUInt32LE(sampleRate,24);header.writeUInt32LE(sampleRate*2,28);header.writeUInt16LE(2,32);header.writeUInt16LE(16,34);header.write("data",36);header.writeUInt32LE(data.length,40);
+  fs.writeFileSync(path.join(rawDir,"livin_alarm_"+String(i+1).padStart(2,"0")+".wav"),Buffer.concat([header,data]));
+}
+
 console.log("Prepared LIVIN web assets, native alarms, launcher branding and Android permissions.");
