@@ -249,8 +249,13 @@ const updateCustomTimer=()=>{const h=Math.min(23,Math.max(0,Number($('#timerhour
 updateFocusTotal();timerDisplay();
 window.addEventListener('livin-native-notifications-ready',()=>{if(window.LIVINNativeNotifications?.isNative)window.LIVINNativeNotifications.sync(data).catch(err=>console.warn('LIVIN notification sync:',err));if(window.LIVINNativeAlarms?.isNative)window.LIVINNativeAlarms.sync(data.alarms||[]).catch(err=>console.warn('LIVIN alarm sync:',err));updateNotificationStatus()});
 window.addEventListener('livin-open-reminder',event=>{const type=event.detail?.type;if(['tasks','routine','habits'].includes(type))open(type,'home');else if(type==='timer')nav('focus')});
-function updateNotificationStatus(){const status=$('#notificationstatus'),enable=$('#enablenotifications');if(!status||!enable)return;if(!window.LIVINNativeNotifications?.isNative){status.textContent='Available in the installed Capacitor Android app.';enable.textContent='Android app only';enable.disabled=true;return}window.LIVINNativeNotifications.permissionState().then(p=>{status.textContent=data.notificationsEnabled&&p==='granted'?'Notifications are enabled.':p==='denied'?'Permission is blocked in Android settings.':'Notifications are currently off.';enable.textContent=data.notificationsEnabled?'Notifications enabled':'Enable notifications';enable.disabled=p==='denied'}).catch(()=>{status.textContent='Notification permission status is unavailable.'})}
-$('#enablenotifications').onclick=async()=>{const api=window.LIVINNativeNotifications;if(!api?.isNative){toast('Install the LIVIN Android app to enable reminders');return}const result=await api.enable();if(result.enabled){data.notificationsEnabled=true;persist();updateNotificationStatus();toast('Notifications enabled')}else{updateNotificationStatus();toast('Allow notifications in Android settings to continue')}};
+function updateNotificationStatus(){
+ const status=$('#notificationstatus');if(!status)return;
+ if(!window.LIVINNativeAlarms?.isNative){status.textContent='Android system permissions are available in the installed LIVIN app.';return}
+ Promise.all([window.LIVINNativeNotifications.permissionState(),window.LIVINNativeAlarms.ensurePermissions()]).then(([p,a])=>{status.textContent='Notifications: '+p+'. Exact alarms: '+(a.exact?'allowed':'not allowed')+'. Manage access in Android settings.'}).catch(()=>{status.textContent='Android permission status is unavailable.'});
+}
+$('#managepermissions').onclick=()=>window.LIVINNativeAlarms?.openSettings();
+toast('Notifications enabled')}else{updateNotificationStatus();toast('Allow notifications in Android settings to continue')}};
 $('#disablenotifications').onclick=()=>{data.notificationsEnabled=false;persist();updateNotificationStatus();toast('Notifications turned off')};
 updateNotificationStatus();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
