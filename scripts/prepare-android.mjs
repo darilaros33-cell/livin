@@ -54,7 +54,7 @@ if (!mainActivity.includes("LIVIN_WINDOW_INSETS_FIX")) {
     /^(package [^;]+;\s*)/m,
     "$1\nimport android.os.Bundle;\nimport android.view.View;\n"
   );
-  const mainActivityClass = /public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/;
+  const mainActivityClass = /public class MainActivity extends BridgeActivity\s*\{\s*\}/;
   if (!mainActivityClass.test(mainActivity)) {
     throw new Error("Unexpected Capacitor MainActivity structure; refusing to apply the status-bar inset fix.");
   }
