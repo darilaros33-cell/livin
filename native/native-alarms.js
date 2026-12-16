@@ -9,7 +9,11 @@ const api = {
     if (!native) return { native: false };
     let p = await LocalNotifications.checkPermissions();
     if (p.display === "prompt") p = await LocalNotifications.requestPermissions();
-    const exact = await NativeAlarm.canScheduleExactAlarms();
+    let exact = await NativeAlarm.canScheduleExactAlarms();
+    if (!exact.allowed && !localStorage.getItem("livin-exact-alarm-requested")) {
+      localStorage.setItem("livin-exact-alarm-requested", "1");
+      exact = await NativeAlarm.requestExactAlarmAccess();
+    }
     return { native: true, notifications: p.display, exact: !!exact.allowed };
   },
   async requestExactAccess() { return native ? NativeAlarm.requestExactAlarmAccess() : { allowed:false }; },
