@@ -90,7 +90,7 @@ jobs:
               raise SystemExit("version_code must be a positive integer.")
           if "applicationId" not in source or "com.darilaros.livin" not in source:
               raise SystemExit("Generated Android applicationId is not the expected production ID.")
-          source, count = re.subn(r"versionCode\\s*(?:=\\s*)?1\\b", f"versionCode {version}", source, count=1)
+          source, count = re.subn(r"versionCode\s*(?:=\s*)?1\b", f"versionCode {version}", source, count=1)
           if count != 1:
               raise SystemExit("Could not safely set the generated Android versionCode.")
           if "livinProduction" in source:
