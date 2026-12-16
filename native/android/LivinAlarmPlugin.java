@@ -40,9 +40,9 @@ public class LivinAlarmPlugin extends Plugin {
   }
 
   @PluginMethod public void listSounds(PluginCall call) {
-    JSArray sounds=new JSArray(); Cursor c=RingtoneManager.getCursor(getContext(),RingtoneManager.TYPE_ALARM);
+    JSArray sounds=new JSArray(); RingtoneManager manager=new RingtoneManager(getActivity()); manager.setType(RingtoneManager.TYPE_ALARM); Cursor c=manager.getCursor();
     int count=0;
-    try { while(c.moveToNext() && count<10) { Uri uri=RingtoneManager.getRingtoneUri(getContext(), c.getPosition()); String title=c.getString(RingtoneManager.TITLE_COLUMN_INDEX); JSObject item=new JSObject();item.put("title",title==null?"Alarm sound "+(count+1):title);item.put("uri",uri.toString());sounds.put(item);count++; } }
+    try { while(c.moveToNext() && count<10) { Uri uri=manager.getRingtoneUri(c.getPosition()); String title=c.getString(RingtoneManager.TITLE_COLUMN_INDEX); JSObject item=new JSObject();item.put("title",title==null?"Alarm sound "+(count+1):title);item.put("uri",uri.toString());sounds.put(item);count++; } }
     finally { c.close(); }
     JSObject o=new JSObject();o.put("sounds",sounds);call.resolve(o);
   }
@@ -65,7 +65,7 @@ public class LivinAlarmPlugin extends Plugin {
     catch(Exception e){call.reject("Could not save alarm",e);}
   }
   @PluginMethod public void syncAlarms(PluginCall call) {
-    try { JSONArray incoming=call.getArray("alarms",new JSONArray());writeAlarms(new JSONArray(incoming.toString()));cancelAll();for(int i=0;i<incoming.length();i++)scheduleOne(new JSObject(incoming.getJSONObject(i).toString()));JSObject o=new JSObject();o.put("synced",true);call.resolve(o);}
+    try { JSONArray incoming=new JSONArray(call.getArray("alarms").toString());writeAlarms(new JSONArray(incoming.toString()));cancelAll();for(int i=0;i<incoming.length();i++)scheduleOne(new JSObject(incoming.getJSONObject(i).toString()));JSObject o=new JSObject();o.put("synced",true);call.resolve(o);}
     catch(Exception e){call.reject("Could not sync alarms",e);}
   }
   @PluginMethod public void deleteAlarm(PluginCall call) {
