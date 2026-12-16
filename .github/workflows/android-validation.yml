@@ -22,12 +22,24 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+      - name: Check JavaScript syntax
+        run: |
+          node --check scripts/prepare-android.mjs
+          node --check native/native-alarms.js
+          node --check native/native-notifications.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          if (!scripts.length) throw new Error('LIVIN inline app script was not found');
+          fs.writeFileSync('/tmp/livin-inline.js', scripts[scripts.length - 1][1]);
+          NODE
+          node --check /tmp/livin-inline.js
       - name: Install dependencies
         run: npm install
       - name: Add Android platform
