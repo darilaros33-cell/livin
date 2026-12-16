@@ -255,8 +255,6 @@ function updateNotificationStatus(){
  Promise.all([window.LIVINNativeNotifications.permissionState(),window.LIVINNativeAlarms.ensurePermissions()]).then(([p,a])=>{status.textContent='Notifications: '+p+'. Exact alarms: '+(a.exact?'allowed':'not allowed')+'. Manage access in Android settings.'}).catch(()=>{status.textContent='Android permission status is unavailable.'});
 }
 $('#managepermissions').onclick=()=>window.LIVINNativeAlarms?.openSettings();
-toast('Notifications enabled')}else{updateNotificationStatus();toast('Allow notifications in Android settings to continue')}};
-$('#disablenotifications').onclick=()=>{data.notificationsEnabled=false;persist();updateNotificationStatus();toast('Notifications turned off')};
 updateNotificationStatus();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
 document.documentElement.dataset.theme=data.theme||'night';$('#theme').textContent=data.theme==='light'?'☾':'☼';$('#username').value=data.name||'';render();
