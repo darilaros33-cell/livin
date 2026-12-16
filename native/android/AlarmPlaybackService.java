@@ -5,8 +5,8 @@ public class AlarmPlaybackService extends Service {
  @Override public void onCreate(){super.onCreate();handler=new Handler(Looper.getMainLooper());if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"LIVIN alarms",NotificationManager.IMPORTANCE_HIGH);c.setDescription("Active alarm playback");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}}
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   if(intent!=null && "com.darilaros.livin.STOP_PLAYBACK".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}\n  String label=intent==null?"Alarm":intent.getStringExtra("label");String uri=intent==null?"":intent.getStringExtra("soundUri");
-  Intent stop=new Intent(this,AlarmPlaybackService.class).setAction("com.darilaros.livin.STOP_PLAYBACK");
-  PendingIntent pi=PendingIntent.getService(this,0x4c4956,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+  Intent stop=new Intent(this,AlarmReceiver.class).setAction(AlarmReceiver.STOP).putExtra("alarmId",intent==null?"":intent.getStringExtra("alarmId"));
+  PendingIntent pi=PendingIntent.getBroadcast(this,0x4c4956,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   Notification n=new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(label==null?"LIVIN alarm":label).setContentText("Alarm is ringing").setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM).setOngoing(true).addAction(android.R.drawable.ic_media_pause,"Stop",pi).build();
   startForeground(4401,n);
   try{Uri sound=uri==null||uri.isEmpty()?android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM):Uri.parse(uri);player=MediaPlayer.create(this,sound);if(player!=null){player.setAudioStreamType(AudioManager.STREAM_ALARM);player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setLooping(true);player.start();}}catch(Exception e){android.util.Log.e("LIVIN","Alarm sound failed",e);}
