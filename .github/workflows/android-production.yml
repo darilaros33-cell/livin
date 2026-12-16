@@ -121,6 +121,11 @@ jobs:
 
       - name: Build signed release APK and Play Store AAB
         working-directory: android
+        env:
+          LIVIN_PROD_KEYSTORE_PATH: ${{ runner.temp }}/livin-production.jks
+          LIVIN_PROD_KEYSTORE_PASSWORD: ${{ secrets.LIVIN_PROD_KEYSTORE_PASSWORD }}
+          LIVIN_PROD_KEY_ALIAS: ${{ secrets.LIVIN_PROD_KEY_ALIAS }}
+          LIVIN_PROD_KEY_PASSWORD: ${{ secrets.LIVIN_PROD_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease
 
       - name: Verify release signatures
